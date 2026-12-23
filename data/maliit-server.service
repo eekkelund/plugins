@@ -1,0 +1,16 @@
+[Unit]
+Description=Maliit input method
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# Glacier apps reach the server over D-Bus (QT_IM_MODULE=Maliit); on Wayland maliit-server would otherwise wait for
+# the zwp_input_method_v1 protocol, which lipstick does not offer.
+Environment=QT_QPA_PLATFORM=wayland MALIIT_FORCE_DBUS_CONNECTION=1
+ExecStart=/usr/bin/maliit6-server
+Type=dbus
+BusName=org.maliit.server
+
+[Install]
+WantedBy=user-session.target

@@ -1,0 +1,94 @@
+# Typing on the en layout, portrait 720x1080: the keys commit letters to the fake input method, the bar suggests words
+# for the typed part, a tapped suggestion replaces the typed part. The suggestions come from hunspell: the test needs
+# the en_US dictionary in /usr/share/hunspell (myspell-en_US). Not covered: accents, other layouts, landscape.
+js __window.width = 720
+js __window.height = 1080
+js keyboardLoader.item.collapsed = false
+wait 1000
+shot 01-keyboard
+# The keyboard is a third of the screen: the suggestion bar (a fifth) above the keys. The application gets the
+# whole keyboard as its input method area.
+expect __steps.item("keyboard").height === 360
+expect JSON.stringify(MInputMethodQuick.inputMethodArea) === JSON.stringify(Qt.rect(0, 720, 720, 360))
+# A number or a phone number field and a field without prediction get no suggestions: no bar, the application
+# gets only the keys (Maliit.NumberContentType 1, PhoneNumberContentType 2)
+js MInputMethodQuick.contentType = 2
+waitfor __steps.item("keyboard").height === 288
+expect JSON.stringify(MInputMethodQuick.inputMethodArea) === JSON.stringify(Qt.rect(0, 792, 720, 288))
+wait 200
+shot 01-phone-number-no-bar
+js MInputMethodQuick.contentType = 1
+expect __steps.item("keyboard").height === 288
+# Email address and web address fields (EmailContentType 3, UrlContentType 4) neither
+js MInputMethodQuick.contentType = 3
+wait 200
+expect __steps.item("keyboard").height === 288
+js MInputMethodQuick.contentType = 4
+wait 200
+expect __steps.item("keyboard").height === 288
+js MInputMethodQuick.contentType = 0
+waitfor __steps.item("keyboard").height === 360
+expect JSON.stringify(MInputMethodQuick.inputMethodArea) === JSON.stringify(Qt.rect(0, 720, 720, 360))
+js MInputMethodQuick.setPredictionEnabled(false)
+waitfor __steps.item("keyboard").height === 288
+js MInputMethodQuick.setPredictionEnabled(true)
+waitfor __steps.item("keyboard").height === 360
+# h e l
+tap 432 912
+tap 180 840
+tap 648 912
+expect MInputMethodQuick.surroundingText === "hel"
+waitfor __steps.item("predictionList") !== null && __steps.item("predictionList").count > 0
+wait 200
+shot 02-suggestions
+# The first suggestion replaces "hel"
+tap 120 756
+expect MInputMethodQuick.lastCommit.length > 1 && MInputMethodQuick.lastCommit.endsWith(" ")
+expect MInputMethodQuick.surroundingText === MInputMethodQuick.lastCommit
+waitfor __steps.item("predictionList") === null
+# The key left of the space bar: @ in an email address field (Qt.ImhEmailCharactersOnly, Maliit.EmailContentType 3),
+# / in a web address field (Qt.ImhUrlCharactersOnly, Maliit.UrlContentType 4), else the comma
+js MInputMethodQuick.contentType = 3
+js saved = MInputMethodQuick.surroundingText
+wait 500
+shot 02-email
+tap 108 1056
+expect MInputMethodQuick.surroundingText === saved + "@"
+js MInputMethodQuick.contentType = 4
+wait 500
+shot 02-url
+tap 108 1056
+expect MInputMethodQuick.surroundingText === saved + "@/"
+js MInputMethodQuick.contentType = 0
+wait 500
+tap 108 1056
+expect MInputMethodQuick.surroundingText === saved + "@/,"
+tap 645 984
+tap 645 984
+tap 645 984
+expect MInputMethodQuick.surroundingText === saved
+js saved = MInputMethodQuick.surroundingText
+# w o r: the suggestion replaces only "wor", not the word before
+tap 108 840
+tap 612 840
+tap 252 840
+expect MInputMethodQuick.surroundingText === saved + "wor"
+waitfor __steps.item("predictionList") !== null && __steps.item("predictionList").count > 0
+tap 120 756
+expect MInputMethodQuick.surroundingText === saved + MInputMethodQuick.lastCommit
+# Backspace and space
+js saved = MInputMethodQuick.surroundingText
+tap 645 984
+expect MInputMethodQuick.surroundingText === saved.slice(0, -1)
+tap 360 1056
+expect MInputMethodQuick.surroundingText === saved
+waitfor __steps.item("predictionList") === null
+# A phone number field (Qt.ImhDialableCharactersOnly, Maliit.PhoneNumberContentType 2) gets the digits layout with a
+# + key
+js MInputMethodQuick.contentType = 2
+waitfor __steps.item("vkb_digits") !== null
+js saved = MInputMethodQuick.surroundingText
+click plusKey
+expect MInputMethodQuick.surroundingText === saved + "+"
+wait 200
+shot 03-phone-number
